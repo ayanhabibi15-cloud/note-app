@@ -1,228 +1,169 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<title>Inkwell</title>
-<meta name="description" content="Handwriting-first notebooks with folders, paper templates and an optional Claude assistant.">
-
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fuel</title>
+<meta name="description" content="Track calories eaten and burned, protein, and body weight.">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#111a2e">
+<meta name="theme-color" content="#14532d">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Inkwell">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Fuel">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+<main>
 
-<!-- ───────────────────────────── Library ───────────────────────────── -->
-<section id="library" class="screen">
-  <aside id="sidebar">
-    <header class="sidebar-head">
-      <h1>Inkwell</h1>
-      <button id="btn-settings" class="icon-btn" title="Settings" aria-label="Settings">⚙</button>
-    </header>
-
-    <nav id="folder-list" aria-label="Folders"></nav>
-
-    <footer class="sidebar-foot">
-      <button id="btn-new-folder" class="ghost-btn">＋ New folder</button>
-    </footer>
-  </aside>
-
-  <main id="library-main">
-    <header class="lib-head">
-      <button id="btn-toggle-sidebar" class="icon-btn narrow-only" aria-label="Folders">☰</button>
-      <h2 id="lib-title">All notebooks</h2>
-      <button id="btn-new-notebook" class="primary-btn">＋ Notebook</button>
-    </header>
-    <div id="notebook-grid"></div>
-    <p id="lib-empty" class="empty-note" hidden>No notebooks here yet. Tap <b>＋ Notebook</b> to start one.</p>
-  </main>
-  <div id="sidebar-scrim" hidden></div>
-</section>
-
-<!-- ───────────────────────────── Editor ───────────────────────────── -->
-<section id="editor" class="screen" hidden>
-  <header id="toolbar">
-    <button id="btn-back" class="icon-btn" aria-label="Back to library">‹</button>
-    <span id="editor-title"></span>
-
-    <div class="tool-group" role="group" aria-label="Tools">
-      <button class="tool-btn" data-tool="pen" aria-pressed="true" title="Pen">✒️</button>
-      <button class="tool-btn" data-tool="highlighter" aria-pressed="false" title="Highlighter">🖍️</button>
-      <button class="tool-btn" data-tool="eraser" aria-pressed="false" title="Eraser">🩹</button>
-      <button class="tool-btn" data-tool="lasso" aria-pressed="false" title="Lasso select — circle some ink">⬚</button>
-      <button class="tool-btn" data-tool="text" aria-pressed="false" title="Text">🅰</button>
-    </div>
-
-    <div id="swatches" class="tool-group" role="group" aria-label="Colours"></div>
-
-    <label class="size-wrap" title="Stroke size">
-      <input type="range" id="size-slider" min="1" max="24" step="1" value="3" aria-label="Stroke size">
-    </label>
-
-    <div class="tool-group">
-      <button id="btn-undo" class="icon-btn" title="Undo" aria-label="Undo">↺</button>
-      <button id="btn-redo" class="icon-btn" title="Redo" aria-label="Redo">↻</button>
-    </div>
-
-    <div class="tool-group">
-      <button id="btn-zoom-out" class="icon-btn" title="Zoom out" aria-label="Zoom out">－</button>
-      <button id="btn-zoom-level" class="text-btn" title="Reset zoom">100%</button>
-      <button id="btn-zoom-in" class="icon-btn" title="Zoom in" aria-label="Zoom in">＋</button>
-    </div>
-
-    <button id="btn-pencil-only" class="text-btn" aria-pressed="false" title="Ignore finger touches while drawing">✏️ Pencil only</button>
-    <button id="btn-template" class="text-btn">Paper</button>
-    <button id="btn-ai" class="text-btn accent">✦ Ask Claude</button>
-    <button id="btn-page-menu" class="icon-btn" title="Page actions" aria-label="Page actions">⋯</button>
-  </header>
-
-  <div id="canvas-wrap">
-    <div id="page-stage">
-      <canvas id="bg-canvas"></canvas>
-      <canvas id="ink-canvas"></canvas>
-      <canvas id="live-canvas"></canvas>
-      <div id="text-layer"></div>
-      <div id="sel-bar" hidden>
-        <button type="button" data-act="recolor" title="Recolour to the selected pen colour"><span class="dot"></span> Recolour</button>
-        <button type="button" data-act="duplicate">Duplicate</button>
-        <button type="button" data-act="delete" class="danger">Delete</button>
-        <button type="button" data-act="done">Done</button>
-      </div>
-    </div>
+<!-- ============ TODAY ============ -->
+<section id="v-today" class="view">
+  <h1>Today</h1>
+  <div class="card nav">
+    <button class="ghost" id="prev" aria-label="Previous day">‹</button>
+    <input type="date" id="date" aria-label="Date">
+    <button class="ghost" id="next" aria-label="Next day">›</button>
   </div>
 
-  <footer id="pages-strip" aria-label="Pages"></footer>
+  <div class="card">
+    <div class="stats">
+      <div class="stat in"><b id="sIn">0</b><span>eaten</span></div>
+      <div class="stat out"><b id="sOut">0</b><span>burned (exercise)</span></div>
+      <div class="stat"><b id="sLeft">–</b><span id="sLeftLbl">left</span></div>
+    </div>
+    <div class="bar" id="bar"><i></i></div>
+    <div class="sub" id="budgetLine"></div>
+
+    <div class="protein-head"><span>Protein</span><b id="pLine"></b></div>
+    <div class="bar pro" id="pBar"><i></i></div>
+  </div>
+
+  <div class="card">
+    <div class="tabs">
+      <button id="tabIn" class="on">+ Food</button>
+      <button id="tabOut">+ Exercise</button>
+    </div>
+
+    <form id="formIn">
+      <div class="row">
+        <div class="grow"><label for="fName">Food</label><input id="fName" placeholder="e.g. Chicken &amp; rice" autocomplete="off"></div>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <div class="grow"><label for="fKcal">Calories</label><input id="fKcal" type="number" inputmode="numeric" min="0" max="10000" required></div>
+        <div class="grow"><label for="fProt">Protein (g)</label><input id="fProt" type="number" inputmode="decimal" min="0" max="500"></div>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <div class="grow"><label for="fMeal">Meal</label>
+          <select id="fMeal"><option>Breakfast</option><option>Lunch</option><option>Dinner</option><option>Snack</option></select></div>
+        <button style="align-self:flex-end">Add</button>
+      </div>
+      <div class="chips" id="foodChips"></div>
+    </form>
+
+    <form id="formOut" hidden>
+      <div class="grid">
+        <div><label for="eAct">Activity</label><select id="eAct"></select></div>
+        <div><label for="eMin">Minutes</label><input id="eMin" type="number" inputmode="numeric" min="1" max="1440"></div>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <div class="grow"><label for="eKcal">Calories burned <span id="eAuto"></span></label>
+          <input id="eKcal" type="number" inputmode="numeric" min="1" max="10000" required></div>
+        <button style="align-self:flex-end">Add</button>
+      </div>
+      <p class="hint">Estimate = MET × your weight (kg) × hours. You can overwrite the number.</p>
+    </form>
+  </div>
+
+  <div class="card"><h2>Food eaten</h2><ul id="listIn"></ul></div>
+  <div class="card"><h2>Exercise</h2><ul id="listOut"></ul></div>
 </section>
 
-<!-- ───────────────────────────── Dialogs ───────────────────────────── -->
-<dialog id="dlg-notebook">
-  <form method="dialog" class="sheet">
-    <h3>New notebook</h3>
-    <label class="field">
-      <span>Title</span>
-      <input type="text" id="nb-title" placeholder="Biology, Journal, Meetings…" autocomplete="off">
-    </label>
-    <fieldset class="field">
-      <legend>Cover colour</legend>
-      <div id="nb-colors" class="color-row"></div>
-    </fieldset>
-    <fieldset class="field">
-      <legend>Paper</legend>
-      <div id="nb-templates" class="template-grid"></div>
-    </fieldset>
-    <menu>
-      <button value="cancel" class="ghost-btn">Cancel</button>
-      <button value="create" id="nb-create" class="primary-btn">Create</button>
-    </menu>
-  </form>
-</dialog>
+<!-- ============ PROGRESS ============ -->
+<section id="v-progress" class="view" hidden>
+  <h1>Progress</h1>
 
-<dialog id="dlg-template">
-  <form method="dialog" class="sheet">
-    <h3>Paper for this page</h3>
-    <div id="page-templates" class="template-grid"></div>
-    <menu>
-      <button value="cancel" class="ghost-btn">Cancel</button>
-      <button value="apply-all" class="ghost-btn">Apply to whole notebook</button>
-      <button value="apply" class="primary-btn">Apply</button>
-    </menu>
-  </form>
-</dialog>
-
-<dialog id="dlg-ai">
-  <form method="dialog" class="sheet wide">
-    <h3>✦ Ask Claude about this page</h3>
-    <p id="ai-nokey" class="hint warn" hidden>Add an Anthropic API key in Settings to use this.</p>
-    <div class="ai-row">
-      <img id="ai-preview" alt="Preview of the current page">
-      <div class="ai-controls">
-        <label class="field">
-          <span>Model</span>
-          <select id="ai-model"></select>
-        </label>
-        <label class="field">
-          <span>Your question</span>
-          <textarea id="ai-question" rows="3" placeholder="Summarise this page&#10;Turn these notes into flashcards&#10;Explain step 3"></textarea>
-        </label>
-        <div class="chips" id="ai-chips"></div>
-      </div>
+  <div class="card">
+    <h2>Body weight</h2>
+    <div class="stats two">
+      <div class="stat"><b id="wNow">–</b><span>current (kg)</span></div>
+      <div class="stat"><b id="wChange">–</b><span id="wChangeLbl">change</span></div>
     </div>
-    <div id="ai-answer" class="answer" hidden></div>
-    <p id="ai-error" class="hint warn" hidden></p>
-    <menu>
-      <button value="cancel" class="ghost-btn">Close</button>
-      <button type="button" id="ai-ask" class="primary-btn">Ask</button>
-    </menu>
-  </form>
-</dialog>
-
-<dialog id="dlg-settings">
-  <form method="dialog" class="sheet">
-    <h3>Settings</h3>
-
-    <label class="field">
-      <span>Anthropic API key</span>
-      <input type="password" id="set-key" placeholder="sk-ant-…" autocomplete="off" spellcheck="false">
-    </label>
-    <p class="hint">
-      Stored only in this browser, and sent only to api.anthropic.com when you ask a question.
-      Anyone who can use this device can read it, so don't add a key on a shared iPad.
-    </p>
-
-    <label class="field">
-      <span>Default model</span>
-      <select id="set-model"></select>
-    </label>
-
-    <label class="check">
-      <input type="checkbox" id="set-pencil-only">
-      <span>Pencil only — ignore finger touches while drawing</span>
-    </label>
-
-    <h4>Your notes</h4>
-    <p class="hint" id="set-storage">Notes are saved in this browser.</p>
-    <div class="btn-row">
-      <button type="button" id="btn-export" class="ghost-btn">Export backup</button>
-      <button type="button" id="btn-import" class="ghost-btn">Import backup</button>
-      <button type="button" id="btn-wipe" class="danger-btn">Erase everything</button>
-    </div>
-    <input type="file" id="import-file" accept="application/json" hidden>
-
-    <menu>
-      <button value="save" class="primary-btn">Done</button>
-    </menu>
-  </form>
-</dialog>
-
-<dialog id="dlg-prompt">
-  <form method="dialog" class="sheet">
-    <h3 id="prompt-title">Name</h3>
-    <label class="field">
-      <input type="text" id="prompt-input" autocomplete="off">
-    </label>
-    <menu>
-      <button value="cancel" class="ghost-btn">Cancel</button>
-      <button value="ok" class="primary-btn">Save</button>
-    </menu>
-  </form>
-</dialog>
-
-<dialog id="dlg-menu">
-  <div class="sheet menu-sheet">
-    <h3 id="menu-title">Actions</h3>
-    <div id="menu-actions" class="menu-actions"></div>
-    <menu><button type="button" id="menu-cancel" class="ghost-btn">Cancel</button></menu>
+    <div id="wChart" class="wchart"></div>
+    <form id="formW" class="row" style="margin-top:12px">
+      <div class="grow"><label for="wDate">Date</label><input type="date" id="wDate"></div>
+      <div style="width:110px"><label for="wKg">Weight (kg)</label><input id="wKg" type="number" inputmode="decimal" min="20" max="400" step="0.1" required></div>
+      <button style="align-self:flex-end">Log</button>
+    </form>
+    <ul id="wList" style="margin-top:8px"></ul>
   </div>
-</dialog>
 
-<div id="toast" role="status" aria-live="polite" hidden></div>
+  <div class="card">
+    <h2>Last 7 days <span class="mute">· net calories (eaten − exercise)</span></h2>
+    <div class="chart" id="chartCal"></div>
+  </div>
+  <div class="card">
+    <h2>Last 7 days <span class="mute">· protein (g)</span></h2>
+    <div class="chart pro" id="chartPro"></div>
+  </div>
+</section>
 
-<script type="module" src="js/app.js"></script>
+<!-- ============ PROFILE ============ -->
+<section id="v-profile" class="view" hidden>
+  <h1>Profile</h1>
+  <div class="card">
+    <div class="grid">
+      <div><label for="pSex">Sex</label><select id="pSex"><option value="m">Male</option><option value="f">Female</option></select></div>
+      <div><label for="pAge">Age</label><input id="pAge" type="number" inputmode="numeric" min="14" max="100"></div>
+      <div><label for="pH">Height (cm)</label><input id="pH" type="number" inputmode="decimal" min="100" max="250"></div>
+      <div><label for="pW">Starting weight (kg)</label><input id="pW" type="number" inputmode="decimal" min="30" max="300" step="0.1"></div>
+    </div>
+    <p class="hint">Once you log a weigh-in on the Progress tab, the latest one is used instead.</p>
+    <div style="margin-top:10px"><label for="pSteps">Daily steps (not counting workouts you log)</label>
+      <input id="pSteps" type="number" inputmode="numeric" min="0" max="60000" step="100"></div>
+    <div style="margin-top:10px"><label for="pGoal">Goal</label>
+      <select id="pGoal">
+        <option value="-500">Lose weight (~0.5 kg / week)</option>
+        <option value="-250">Lose slowly (~0.25 kg / week)</option>
+        <option value="0">Maintain</option>
+        <option value="250">Gain slowly</option>
+        <option value="500">Gain weight (~0.5 kg / week)</option>
+      </select></div>
+    <div style="margin-top:10px"><label for="pProt">Daily protein goal (g)</label>
+      <input id="pProt" type="number" inputmode="numeric" min="0" max="500"></div>
+    <p class="hint" id="calcOut"></p>
+    <p class="hint">Uses the Mifflin-St Jeor equation. It's an estimate, not medical advice.</p>
+  </div>
+
+  <div class="card">
+    <h2>Your data</h2>
+    <p class="hint" style="margin-top:0">Everything is stored on this device only. Export a backup now and then; clearing the browser's site data would remove it.</p>
+    <div class="row" style="margin-top:10px">
+      <button class="ghost grow" id="bkExport">Export backup</button>
+      <button class="ghost grow" id="bkImport">Import backup</button>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <button class="ghost grow" id="csv">Export CSV</button>
+      <button class="ghost grow" id="wipe">Delete all data</button>
+    </div>
+    <input type="file" id="bkFile" accept="application/json,.json" hidden>
+  </div>
+</section>
+
+</main>
+
+<nav id="tabbar" aria-label="Sections">
+  <button data-v="today" class="on"><span>🍽</span>Today</button>
+  <button data-v="progress"><span>📈</span>Progress</button>
+  <button data-v="profile"><span>👤</span>Profile</button>
+</nav>
+
+<script src="app.js"></script>
+<script>
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
 </body>
 </html>

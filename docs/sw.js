@@ -1,61 +1,27 @@
-// Offline shell for Inkwell.
-// Notes live in IndexedDB, not here — this only caches the app itself so it
-// opens with no connection. Bump CACHE when the app files change.
+// Offline shell for Fuel. Your data lives in localStorage, not here;
+// this only caches the app files so it opens with no connection.
+// Bump CACHE whenever the app files change.
+const CACHE = 'fuel-v1';
+const ASSETS = ['./', './index.html', './styles.css', './app.js', './manifest.webmanifest',
+  './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png'];
 
-const CACHE = 'inkwell-v3';
-
-const ASSETS = [
-  './',
-  './index.html',
-  './styles.css',
-  './manifest.webmanifest',
-  './js/app.js',
-  './js/db.js',
-  './js/ink.js',
-  './js/templates.js',
-  './js/ai.js',
-  './icons/icon-180.png',
-  './icons/icon-192.png',
-  './icons/icon-512.png',
-];
-
-self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE).then((cache) => cache.addAll(ASSETS)).then(() => self.skipWaiting())
-  );
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
 });
-
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches
-      .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim())
-  );
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys()
+    .then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))
+    .then(() => self.clients.claim()));
 });
-
-self.addEventListener('fetch', (event) => {
-  const { request } = event;
-  if (request.method !== 'GET') return;
-
-  const url = new URL(request.url);
-  // Anything off-origin (the Anthropic API) always goes straight to the network.
-  if (url.origin !== self.location.origin) return;
-
-  // Serve from cache for speed, then refresh the copy in the background.
-  event.respondWith(
-    caches.match(request).then((cached) => {
-      const network = fetch(request)
-        .then((response) => {
-          if (response && response.ok) {
-            const copy = response.clone();
-            caches.open(CACHE).then((cache) => cache.put(request, copy));
-          }
-          return response;
-        })
-        .catch(() => cached);
-
-      return cached || network;
-    })
-  );
+// Cache first for speed, refreshing the copy in the background.
+self.addEventListener('fetch', e => {
+  const r = e.request;
+  if (r.method !== 'GET' || new URL(r.url).origin !== self.location.origin) return;
+  e.respondWith(caches.match(r).then(hit => {
+    const net = fetch(r).then(res => {
+      if (res && res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(r, copy)); }
+      return res;
+    }).catch(() => hit);
+    return hit || net;
+  }));
 });
