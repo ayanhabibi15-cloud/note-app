@@ -18,6 +18,10 @@ today, and it does everything the native version does.
 
 ---
 
+**Also included:** a [calorie tracker](docs/calories/index.html) at `/calories/` on the same site — log food eaten and exercise burned, with a daily budget calculator.
+
+---
+
 ## The web app
 
 ### Features
