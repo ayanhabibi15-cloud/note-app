@@ -132,13 +132,8 @@ details summary{cursor:pointer;font-weight:600}
         <div><label for="pH">Height (cm)</label><input id="pH" type="number" inputmode="decimal" min="100" max="250"></div>
         <div><label for="pW">Weight (kg)</label><input id="pW" type="number" inputmode="decimal" min="30" max="300" step="0.1"></div>
       </div>
-      <div style="margin-top:10px"><label for="pAct">Daily lifestyle (not counting workouts you log)</label>
-        <select id="pAct">
-          <option value="1.2">Sedentary – desk job, little walking</option>
-          <option value="1.375">Lightly active – on your feet some of the day</option>
-          <option value="1.55">Moderately active – mostly on your feet</option>
-          <option value="1.725">Very active – physical job</option>
-        </select></div>
+      <div style="margin-top:10px"><label for="pSteps">Daily steps (not counting workouts you log)</label>
+        <input id="pSteps" type="number" inputmode="numeric" min="0" max="60000" step="100"></div>
       <div style="margin-top:10px"><label for="pGoal">Goal</label>
         <select id="pGoal">
           <option value="-500">Lose weight (~0.5 kg / week)</option>
@@ -176,8 +171,8 @@ const ACTIVITIES = [
 ];
 
 // ---------- storage ----------
-let db = { profile:{sex:'m',age:'',h:'',w:'',act:'1.2',goal:'0'}, days:{}, recent:[] };
-try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.days) db = Object.assign(db, s); } catch {}
+let db = { profile:{sex:'m',age:'18',h:'170',w:'70',steps:'8000',goal:'0'}, days:{}, recent:[] };
+try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.days) { const dp = db.profile; db = Object.assign(db, s); db.profile = Object.assign({}, dp, s.profile); for (const k in dp) if (db.profile[k] === '' || db.profile[k] == null) db.profile[k] = dp[k]; delete db.profile.act; } } catch {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch {} };
 
 // ---------- dates ----------
@@ -194,10 +189,17 @@ function bmr(p) {
   if (!(w>0 && h>0 && a>0)) return null;
   return 10*w + 6.25*h - 5*a + (p.sex==='m' ? 5 : -161);
 }
+// Baseline = BMR x 1.2 (resting + digestion + ordinary non-walking movement).
+// Steps are added on top: stride ~ 0.415 x height, net walking cost ~ 0.5 kcal per kg per km.
+function stepKcal(p) {
+  const steps = Math.max(0, +p.steps || 0), h = +p.h, w = +p.w;
+  if (!(h > 0 && w > 0)) return 0;
+  return Math.round(steps * h * 0.415 / 100000 * 0.5 * w);
+}
 function budget(p) {
   const b = bmr(p); if (b==null) return null;
-  const maint = b * +p.act;
-  return { bmr:b, maint, target: Math.max(1200, Math.round(maint + +p.goal)) };
+  const base = b * 1.2, steps = stepKcal(p), maint = base + steps;
+  return { bmr:b, base, steps, maint, target: Math.max(1200, Math.round(maint + +p.goal)) };
 }
 const burnFor = (met, min, kg) => Math.round(met * kg * min/60);
 
@@ -212,7 +214,7 @@ function render() {
     const left = b.target - eaten + burned, allowance = b.target + burned;
     $('sLeft').textContent = Math.abs(left);
     $('sLeftLbl').textContent = left >= 0 ? 'left' : 'over';
-    $('budgetLine').textContent = `Budget ${b.target} + ${burned} exercise = ${allowance} kcal`;
+    $('budgetLine').textContent = `Budget ${b.target} (incl. ${b.steps} from steps) + ${burned} exercise = ${allowance} kcal`;
     bar.classList.toggle('over', left < 0);
     bar.firstElementChild.style.width = Math.min(100, eaten/allowance*100) + '%';
   } else {
@@ -255,8 +257,8 @@ function renderChart(b) {
 function renderCalc() {
   const b = budget(db.profile);
   $('calcOut').textContent = b
-    ? `Resting burn (BMR) ≈ ${Math.round(b.bmr)} kcal/day · maintenance ≈ ${Math.round(b.maint)} · your daily budget ≈ ${b.target} kcal (before exercise).`
-    : 'Fill in all four fields to see your calories-per-day estimate.';
+    ? `Resting burn (BMR) ≈ ${Math.round(b.bmr)} kcal/day · ${(+db.profile.steps||0).toLocaleString()} steps ≈ ${b.steps} kcal · maintenance ≈ ${Math.round(b.maint)} · your daily budget ≈ ${b.target} kcal (before exercise).`
+    : 'Fill in age, height and weight to see your calories-per-day estimate.';
 }
 
 // ---------- events ----------
@@ -313,7 +315,7 @@ for (const k of ['listIn','listOut']) $(k).onclick = e => {
 };
 
 // profile
-const P = {pSex:'sex', pAge:'age', pH:'h', pW:'w', pAct:'act', pGoal:'goal'};
+const P = {pSex:'sex', pAge:'age', pH:'h', pW:'w', pSteps:'steps', pGoal:'goal'};
 for (const [id,key] of Object.entries(P)) {
   $(id).value = db.profile[key];
   $(id).oninput = () => { db.profile[key] = $(id).value; save(); render(); autoBurn(); };
